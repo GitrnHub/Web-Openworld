@@ -14,6 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Install FFmpeg
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
       - name: Download and inspect source video
         shell: bash
         env:
@@ -27,7 +33,7 @@ jobs:
             "$VIDEO_URL" -o out/video.mp4
           ffprobe -v error -show_format -show_streams -of json out/video.mp4 > out/metadata.json
           ffmpeg -hide_banner -loglevel error -i out/video.mp4 -vf 'fps=2,scale=640:-2' -q:v 4 frames/frame_%05d.jpg
-          ffmpeg -hide_banner -loglevel error -i out/video.mp4 -vf 'scale=-2:720' -c:v libx264 -preset ultrafast -crf 28 -c:a aac -b:a 96k out/proxy.mp4
+          ffmpeg -hide_banner -loglevel error -i out/video.mp4 -vf 'scale=-2:720' -c:v libx264 -preset ultrafast -crf 30 -c:a aac -b:a 96k out/proxy.mp4
 
       - name: Transcribe audio
         shell: bash
@@ -50,6 +56,9 @@ jobs:
         with:
           name: xhs-video-analysis
           path: |
-            out/
+            out/metadata.json
+            out/proxy.mp4
+            out/transcript.txt
             frames/
+          if-no-files-found: warn
           retention-days: 1
